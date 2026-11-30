@@ -1,17 +1,14 @@
 # this script is sourced by the main todo.sh
 
-temp_file=$(mktemp)
-trap 'rm -f "$temp_file"' EXIT
-
-# Added show_id parameter (true/false)
+# Added show_id parameter (true/false); the ID column is the task number
 show_colored_list() {
     local show_id="${1:-false}"
 
     local jq_query
     if [[ "$show_id" == "true" ]]; then
-        jq_query='.tasks | sort_by(.status, .priority) | to_entries[] | (.value.status | tostring) + "\t" + "\(.key + 1)\t" + (if .value.status == 1 then "[X]" else "[ ]" end) + "\t" + .value.description'
+        jq_query='.tasks | sort_by(.status, .priority)[] | (.status | tostring) + "\t" + (.priority | tostring) + "\t" + (if .status == 1 then "[X]" else "[ ]" end) + "\t" + .description'
     else
-        jq_query='.tasks | sort_by(.status, .priority) | to_entries[] | (.value.status | tostring) + "\t" + (if .value.status == 1 then "[X]" else "[ ]" end) + "\t" + .value.description'
+        jq_query='.tasks | sort_by(.status, .priority)[] | (.status | tostring) + "\t" + (if .status == 1 then "[X]" else "[ ]" end) + "\t" + .description'
     fi
 
     local raw_data
@@ -66,65 +63,32 @@ add_task_logic() {
         return
     fi
 
-    read -r -p "Priority (number): " prio
-    if ! [[ "$prio" =~ ^[0-9]+$ ]]; then
-        echo "Error: Priority must be a number."
-        sleep 2
-        return
-    fi
-
-    read -r conflict_desc < <(jq -r --argjson p "$prio" '.tasks[] | select(.priority == $p) | .description' "$json_file")
-    local insert_mode="false"
-
-    if [[ -n "$conflict_desc" ]]; then
-        echo "Conflict: '$conflict_desc' has priority $prio."
-        read -r -p "Make '$desc' more important? (y/n): " choice
-        echo ""
-        if [[ "$choice" =~ ^[Yy]$ ]]; then insert_mode="true"; else insert_mode="false"; fi
-    else
-        insert_mode="true"
-    fi
-
-    # Call shared function
-    json_add_task "$prio" "$desc" "$insert_mode"
+    # the task number is auto-assigned
+    json_add_task "$desc"
 }
 
 toggle_status_logic() {
     clear
     echo "TOGGLE STATUS"
     echo "-------------"
-    show_colored_list "true" # Show IDs
+    show_colored_list "true" # Show numbers
     echo ""
-    read -r -p "Enter ID to toggle (or enter to cancel): " num
+    read -r -p "Enter number to toggle (or enter to cancel): " num
     if ! [[ "$num" =~ ^[0-9]+$ ]] || [[ "$num" -eq 0 ]]; then return; fi
 
-    local idx=$((num - 1))
-    local len=$(jq '.tasks | length' "$json_file")
-    if [[ "$idx" -ge "$len" ]]; then return; fi
-
-    local task_obj
-    task_obj=$(jq --argjson i "$idx" '.tasks | sort_by(.status, .priority) | .[$i]' "$json_file")
-
-    jq --argjson i "$idx" '
-        .tasks |= sort_by(.status, .priority) |
-        .tasks[$i].status = (if .tasks[$i].status == 0 then 1 else 0 end)
-    ' "$json_file" >"$temp_file" && mv "$temp_file" "$json_file"
+    json_toggle_task "$num"
 }
 
 delete_task_logic() {
     clear
     echo "DELETE TASK"
     echo "-----------"
-    show_colored_list "true" # Show IDs
+    show_colored_list "true" # Show numbers
     echo ""
-    read -r -p "Enter ID to delete (or enter to cancel): " num
+    read -r -p "Enter number to delete (or enter to cancel): " num
     if ! [[ "$num" =~ ^[0-9]+$ ]] || [[ "$num" -eq 0 ]]; then return; fi
 
-    local idx=$((num - 1))
-    local len=$(jq '.tasks | length' "$json_file")
-    if [[ "$idx" -ge "$len" ]]; then return; fi
-
-    jq --argjson i "$idx" '.tasks |= sort_by(.status, .priority) | del(.tasks[$i])' "$json_file" >"$temp_file" && mv "$temp_file" "$json_file"
+    json_delete_task "$num"
 }
 
 # --- Settings TUI ---
@@ -153,11 +117,11 @@ settings_menu_tui() {
         1)
             read -r -p "Confirm delete ALL? (y/n): " c
             if [[ "$c" =~ ^[Yy]$ ]]; then
-                jq '.tasks = []' "$json_file" >"$temp_file" && mv "$temp_file" "$json_file"
+                json_clear_tasks
             fi
             ;;
         2)
-            jq '.tasks |= map(select(.status == 0))' "$json_file" >"$temp_file" && mv "$temp_file" "$json_file"
+            json_delete_completed_tasks
             ;;
         3)
             read -r -p "Time (e.g. 14:30) or 'disable': " t_in
@@ -197,7 +161,7 @@ run_tui_main() {
         echo "TODO LIST"
         echo "---------"
         echo ""
-        show_colored_list "false" # Hide IDs
+        show_colored_list "true" # Show task numbers
         echo ""
         echo "(a)dd  (t)oggle  (d)elete  (s)ettings  (q)uit"
         read -r -p "> " choice

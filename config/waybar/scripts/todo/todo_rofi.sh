@@ -5,9 +5,6 @@ theme_input="$todo_dir/placeholder.rasi"
 theme_input2="$todo_dir/placeholder2.rasi"
 theme_choice="$todo_dir/horizontal_menu.rasi"
 
-temp_file=$(mktemp)
-trap 'rm -f "$temp_file"' EXIT
-
 rofi_choice() {
     local msg="$1"
     local opt1="$2"
@@ -20,9 +17,10 @@ rofi_choice() {
 # rofi 的输入框不支持输入法(IME),无法输入中文
 # 需要打字的地方统一改用 zenity --entry(GTK 原生支持 fcitx5)
 # XDG_CONFIG_HOME 指向插件自带的 gtkconfig,把对话框背景覆盖为 #1c1c1c
+# --width 与 rofi 主窗口(todo.rasi)的 700px 对齐
 input_text() {
     local prompt="$1"
-    XDG_CONFIG_HOME="$todo_dir/gtkconfig" zenity --entry --title "Todo" --text "$prompt" --width 420 2>/dev/null
+    XDG_CONFIG_HOME="$todo_dir/gtkconfig" zenity --entry --title "Todo" --text "$prompt" --width 700 2>/dev/null
 }
 
 # Generates a visually aligned list of tasks for Rofi using column + awk
@@ -37,10 +35,9 @@ generate_task_list_rofi() {
 
     local rows_pending=""
     local rows_completed=""
-    local i=1
 
-    while IFS=$'\t' read -r status desc; do
-        local id_str="$i."
+    while IFS=$'\t' read -r status num desc; do
+        local id_str="$num."
         local stat_icon="[ ]"
 
         if [[ "$status" -eq 1 ]]; then
@@ -49,8 +46,7 @@ generate_task_list_rofi() {
         else
             rows_pending+=$'\n'"P|$id_str|$stat_icon|$desc"
         fi
-        ((i++))
-    done < <(jq -r '.tasks | sort_by(.priority)[] | "\(.status)\t\(.description)"' "$json_file")
+    done < <(jq -r '.tasks | sort_by(.priority)[] | "\(.status)\t\(.priority)\t\(.description)"' "$json_file")
 
     # Construct Raw Table
     local raw_data=""
@@ -107,17 +103,17 @@ select_task_id() {
     fi
 
     local header="Enter Task ID to $action_verb"
+    # plain-text task list (zenity --text does not render rofi's pango spans)
     local task_view
-    task_view=$(generate_task_list_rofi "true")
-    local full_msg="${header}"$'\n\n'"${task_view}"
+    task_view=$(jq -r '.tasks | sort_by(.priority)[] | "\(.priority). \(if .status == 1 then "[X]" else "[ ]" end) \(.description)"' "$json_file")
 
     local selection
-    selection=$(input_text "$header")
+    selection=$(input_text "${header}"$'\n\n'"${task_view}")
 
     if [[ -z "$selection" ]]; then
         echo "0"
     elif [[ "$selection" =~ ^[0-9]+$ ]]; then
-        if [[ "$selection" -ge 1 && "$selection" -le "$task_count" ]]; then
+        if jq -e --argjson n "$selection" '[.tasks[] | select(.priority == $n)] | length > 0' "$json_file" >/dev/null; then
             echo "$selection"
         else
             echo "0"
@@ -132,43 +128,26 @@ add_task_rofi() {
     desc=$(input_text "Enter new task description:")
     if [[ -z "$desc" ]]; then return; fi
 
-    local prio
-    prio=$(input_text "Enter priority (number):")
-    if ! [[ "$prio" =~ ^[0-9]+$ ]]; then return; fi
-
-    read -r conflict_desc < <(jq -r --argjson p "$prio" '.tasks[] | select(.priority == $p) | .description' "$json_file")
-    local insert_mode="false"
-
-    if [[ -n "$conflict_desc" ]]; then
-        local choice_str
-        choice_str=$(rofi_choice "Priority $prio exists ('$conflict_desc'). Make '$desc' more prior?" "Yes" "No")
-        if [[ "$choice_str" == *"Yes"* ]]; then insert_mode="true"; else insert_mode="false"; fi
-    else
-        insert_mode="true"
-    fi
-
-    # Call shared function
-    json_add_task "$prio" "$desc" "$insert_mode"
+    # the task number is auto-assigned
+    json_add_task "$desc"
 }
 
 delete_task() {
     local num
     num=$(select_task_id "delete")
     if [[ "$num" -eq 0 ]]; then return; fi
-    local idx=$((num - 1))
 
     # Call shared function
-    json_delete_task "$idx"
+    json_delete_task "$num"
 }
 
 toggle_status() {
     local num
     num=$(select_task_id "toggle")
     if [[ "$num" -eq 0 ]]; then return; fi
-    local idx=$((num - 1))
 
     # Call shared function
-    json_toggle_task "$idx"
+    json_toggle_task "$num"
 }
 
 # --- settings functions ---
@@ -177,7 +156,7 @@ delete_all_tasks() {
     local choice_str
     choice_str=$(rofi_choice "Delete ALL tasks? Cannot be undone." "Yes" "No")
     if [[ "$choice_str" == *"Yes"* ]]; then
-        jq '.tasks = []' "$json_file" >"$temp_file" && mv "$temp_file" "$json_file"
+        json_clear_tasks
     fi
 }
 
@@ -185,7 +164,7 @@ delete_completed_tasks() {
     local choice_str
     choice_str=$(rofi_choice "Delete all COMPLETED tasks?" "Yes" "No")
     if [[ "$choice_str" == *"Yes"* ]]; then
-        jq '.tasks |= map(select(.status == 0))' "$json_file" >"$temp_file" && mv "$temp_file" "$json_file"
+        json_delete_completed_tasks
     fi
 }
 
@@ -273,7 +252,7 @@ run_rofi_main() {
     while true; do
         local view_header="<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">Waybar Todo Manager</span>"
         local view_tasks
-        view_tasks=$(generate_task_list_rofi "false")
+        view_tasks=$(generate_task_list_rofi "true") # show task numbers
         local full_message="${view_header}"$'\n\n'"${view_tasks}"
         local options="<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Add Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Toggle Status</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Delete Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Settings</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">󰗼  Quit</span>"
 

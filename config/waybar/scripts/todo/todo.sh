@@ -39,6 +39,12 @@ ensure_json_exists() {
   "tasks": []
 }' >"$json_file"
     fi
+
+    # normalize task numbers to a compact 1..N sequence (handles legacy data
+    # with gaps from manual priorities or deletions)
+    if ! jq -e '[.tasks[].priority] == [range(1; (.tasks | length) + 1)]' "$json_file" >/dev/null 2>&1; then
+        json_renumber_tasks
+    fi
 }
 
 get_config() {
@@ -55,42 +61,54 @@ update_config() {
 
 # Shared JSON Manipulation Functions
 
-# $1=priority, $2=description, $3=insert_mode (true/false)
+# Renumber tasks to a compact 1..N sequence, keeping current order
+json_renumber_tasks() {
+    local tmp_file=$(mktemp)
+    jq '.tasks |= (sort_by(.priority) | to_entries | map(.value.priority = (.key + 1)) | map(.value))' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+}
+
+# $1=description (the task number is auto-assigned: max existing + 1)
 json_add_task() {
-    local prio="$1"
-    local desc="$2"
-    local insert_mode="$3"
+    local desc="$1"
     local tmp_file=$(mktemp)
 
-    jq --argjson p "$prio" --arg d "$desc" --argjson insert "$insert_mode" '
-        (if $insert then $p else $p + 1 end) as $target_p |
-        .tasks |= map(
-            if $insert then
-                if .priority >= $p then .priority += 1 else . end
-            else
-                if .priority > $p then .priority += 1 else . end
-            end
-        ) |
-        .tasks += [{"priority": $target_p, "status": 0, "description": $d}] |
+    jq --arg d "$desc" '
+        .tasks += [{
+            "priority": ([.tasks[].priority] | max // 0) + 1,
+            "status": 0,
+            "description": $d
+        }] |
         .tasks |= sort_by(.priority)
     ' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
 }
 
-# $1=0-based index
+# $1=task number
 json_delete_task() {
-    local idx="$1"
+    local num="$1"
     local tmp_file=$(mktemp)
-    jq --argjson i "$idx" '.tasks |= sort_by(.priority) | del(.tasks[$i])' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+    jq --argjson n "$num" '.tasks |= map(select(.priority != $n))' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+    json_renumber_tasks
 }
 
-# $1=0-based index
+# $1=task number
 json_toggle_task() {
-    local idx="$1"
+    local num="$1"
     local tmp_file=$(mktemp)
-    jq --argjson i "$idx" '
-        .tasks |= sort_by(.priority) |
-        .tasks[$i].status = (if .tasks[$i].status == 0 then 1 else 0 end)
+    jq --argjson n "$num" '
+        .tasks |= map(if .priority == $n then .status = (if .status == 0 then 1 else 0 end) else . end)
     ' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+}
+
+json_clear_tasks() {
+    local tmp_file=$(mktemp)
+    jq '.tasks = []' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+}
+
+# delete completed tasks and compact the numbering
+json_delete_completed_tasks() {
+    local tmp_file=$(mktemp)
+    jq '.tasks |= map(select(.status == 0))' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+    json_renumber_tasks
 }
 
 # --- Automation Logic ---
@@ -107,11 +125,10 @@ check_scheduled_actions() {
         if [[ -n "$scheduled_ts_today" ]]; then
             # Check if we passed the time AND haven't checked since then
             if ((current_ts > scheduled_ts_today)) && ((last_checked < scheduled_ts_today)); then
-                local tmp_file=$(mktemp)
                 if [[ "$scheduled_action" == "all" ]]; then
-                    jq '.tasks = []' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+                    json_clear_tasks
                 elif [[ "$scheduled_action" == "completed" ]]; then
-                    jq '.tasks |= map(select(.status == 0))' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+                    json_delete_completed_tasks
                 fi
                 update_config "last_checked_timestamp" "$current_ts"
             fi
@@ -151,13 +168,13 @@ generate_waybar_output() {
     local pending_tasks=""
     local completed_tasks=""
 
-    while IFS=$'\t' read -r status desc; do
+    while IFS=$'\t' read -r status num desc; do
         if [[ "$status" -eq 1 ]]; then
-            completed_tasks+="<span color='$done_color'> - <s>$desc</s></span>\n"
+            completed_tasks+="<span color='$done_color'>$num. <s>$desc</s></span>\n"
         else
-            pending_tasks+="<span color='$pending_color'> - $desc</span>\n"
+            pending_tasks+="<span color='$pending_color'>$num. $desc</span>\n"
         fi
-    done < <(echo "$all_tasks_json" | jq -r '.[] | "\(.status)\t\(.description)"')
+    done < <(echo "$all_tasks_json" | jq -r '.[] | "\(.status)\t\(.priority)\t\(.description)"')
 
     tooltip+="<span color='$pending_color'>●</span> pending tasks\n"
     tooltip+="$pending_tasks\n"
@@ -210,11 +227,10 @@ case "$1" in
     ;;
 --middle-click)
     middle_click_action=$(get_config "middle_click_action")
-    tmp_file=$(mktemp)
     if [[ "$middle_click_action" == "all" ]]; then
-        jq '.tasks = []' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+        json_clear_tasks
     elif [[ "$middle_click_action" == "completed" ]]; then
-        jq '.tasks |= map(select(.status == 0))' "$json_file" >"$tmp_file" && mv "$tmp_file" "$json_file"
+        json_delete_completed_tasks
     fi
     exit 0
     ;;

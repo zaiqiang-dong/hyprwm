@@ -6,13 +6,12 @@ A lightweight, customizable todo list manager integrated with Waybar. Manage you
 
 - **Waybar Integration**: Display your current task directly in your Waybar status bar
 - **Rofi/Terminal UI**: Interactive terminal or rofi interface for managing tasks
-- **Priority System**: Organize tasks by priority numbers
+- **Auto Numbering**: Every task gets a number automatically; new tasks take the next free number
 - **Task Status Tracking**: Mark tasks as pending or completed
 - **Auto-Delete**: Automatically delete tasks on a scheduled time
 - **Configurable Actions**: Customize middle-click behavior
 - **Real-time Updates**: Instant feedback in the Waybar module
-- **Tooltip Display**: View all tasks in the Waybar tooltip
-- **Conflict Resolution**: Smart priority handling when adding tasks
+- **Tooltip Display**: View all tasks (with their numbers) in the Waybar tooltip
 
 ## Preview 
 
@@ -97,6 +96,11 @@ NOTE: if you change name of module such as `"custom/tasks":` then css class will
 - **Right Click**: Open the interactive 
 - **Middle Click**: Delete all task or Delete all completed task (configurable)
 - **Double Click**: Mark task complete
+
+Tasks are numbered automatically (the tooltip, rofi and terminal views all show the
+number). When adding a task you only enter a description — the number is assigned
+for you, and numbers stay compact because deleting a task renumbers the rest.
+Toggle/delete actions ask for a task's number to select it.
 
 #### Settings Menu:
 - **Delete ALL tasks now**: Permanently remove all tasks
