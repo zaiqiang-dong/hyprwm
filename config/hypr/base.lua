@@ -9,7 +9,9 @@ hl.config({
 			inactive_border = "rgba(00af5fff)",
 		},
 		resize_on_border = true,
-		layout = "master",
+		-- monocle：焦点窗口独占整个工作区，其余窗口叠在后面，
+		-- 切换焦点即切换显示（替代 master 的分隔平铺）
+		layout = "monocle",
 	},
 	misc = {
 		disable_hyprland_logo = true,
