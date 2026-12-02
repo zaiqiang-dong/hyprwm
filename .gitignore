@@ -1,0 +1,4 @@
+# waybar todo 列表的本地运行时数据, 不提交其修改
+# 注意: 该文件已被跟踪, .gitignore 对其不生效, 实际忽略修改依赖
+#       git update-index --skip-worktree config/waybar/scripts/todo/todo.json
+config/waybar/scripts/todo/todo.json
