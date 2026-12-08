@@ -71,12 +71,24 @@ deploy() {
         # 剪贴板 rofi 的 -theme-str 按 4k 设计, 会覆盖上面的适配, 1080p 下同步缩小
         sed -i 's|-dpi 192|-dpi 96|' ~/.config/hypr/keybinds.lua
         sed -i 's|window { padding: 60; } mainbox { padding: 12; } inputbar { padding: 16px; } listview { spacing: 8px; padding: 10px 10px 0px 10px; } element { padding: 12px 20px; } element-text { margin: 0px 0px 0px 16px; }|window { padding: 12; } mainbox { padding: 6; } inputbar { padding: 8px; } listview { spacing: 4px; padding: 5px 5px 0px 5px; } element { padding: 4px 8px; } element-text { margin: 0px 0px 0px 8px; }|' ~/.config/hypr/keybinds.lua
+
+        # hyprlock 按 4k 设计, 1080p 下字体大小/模块尺寸/位置减半适配
+        sed -i -e 's|size = 680, 80|size = 340, 40|' \
+               -e 's|outline_thickness = 3|outline_thickness = 2|' \
+               -e 's|position = 0, -680|position = 0, -340|' \
+               -e 's|font_size = 480|font_size = 240|' \
+               -e 's|shadow_size = 4|shadow_size = 2|' \
+               -e 's|position = 0, 200|position = 0, 100|' \
+               -e 's|font_size = 160|font_size = 80|' \
+               -e 's|position = 20, -240|position = 10, -120|' \
+               ~/.config/hypr/hyprlock.conf
     else
         echo "跳过主机适配"
     fi
 
     # 链接主题目录
     if [[ ! -e ~/.local/share/themes ]]; then
+        mkdir -p ~/.local/share
         ln -s "$(realpath themes)" ~/.local/share/themes
     fi
 
