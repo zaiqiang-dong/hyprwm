@@ -67,6 +67,10 @@ deploy() {
         sed -i 's|width:[[:space:]]*50%;|width: 40%;|' ~/.config/rofi/theme/style_7.rasi
         sed -i 's|lines:[[:space:]]*10;|lines: 6;|' ~/.config/rofi/theme/style_7.rasi
         sed -i 's|padding:[[:space:]]*6px 10px;|padding: 4px 8px;|' ~/.config/rofi/theme/style_7.rasi
+
+        # 剪贴板 rofi 的 -theme-str 按 4k 设计, 会覆盖上面的适配, 1080p 下同步缩小
+        sed -i 's|-dpi 192|-dpi 96|' ~/.config/hypr/keybinds.lua
+        sed -i 's|window { padding: 60; } mainbox { padding: 12; } inputbar { padding: 16px; } listview { spacing: 8px; padding: 10px 10px 0px 10px; } element { padding: 12px 20px; } element-text { margin: 0px 0px 0px 16px; }|window { padding: 12; } mainbox { padding: 6; } inputbar { padding: 8px; } listview { spacing: 4px; padding: 5px 5px 0px 5px; } element { padding: 4px 8px; } element-text { margin: 0px 0px 0px 8px; }|' ~/.config/hypr/keybinds.lua
     else
         echo "跳过主机适配"
     fi
