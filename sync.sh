@@ -22,44 +22,54 @@ EOF
 deploy() {
     local host=${1:-$(uname -a | cut -d " " -f 2)}
 
+    # 显式指定的主机不合法时直接报错退出, 不部署
+    if [[ -n ${1:-} && $host != "NBJT" && $host != "NBGT" && $host != "NBGB" ]]; then
+        echo "未知主机: $host"
+        echo "可用主机: NBJT NBGT NBGB" >&2
+        exit 1
+    fi
+
+    # 先原样复制配置到 ~/.config, 不修改仓库中的配置文件
+    mkdir -p ~/.config
+    cp -r ./config/* ~/.config/
+    cp ./config/gtk-2.0/gtkrc-2.0 ~/.gtkrc-2.0
+
+    # 在 ~/.config 的部署副本上按主机适配
     if [[ $host == "NBJT" ]]; then
         echo "config host NBJT"
-        sed -i '/hl\.monitor({/,/})/c\hl.monitor({\n  output = "DP-1",\n  mode = "3840x2160@60",\n  position = "0x0",\n  scale = 2,\n})\n\nhl.monitor({\n  output = "HDMI-A-1",\n  mode = "3840x2160@60",\n  position = "1920x0",\n  scale = 2,\n})' ./config/hypr/monitors.lua
+        sed -i '/hl\.monitor({/,/})/c\hl.monitor({\n  output = "DP-1",\n  mode = "3840x2160@60",\n  position = "0x0",\n  scale = 2,\n})\n\nhl.monitor({\n  output = "HDMI-A-1",\n  mode = "3840x2160@60",\n  position = "1920x0",\n  scale = 2,\n})' ~/.config/hypr/monitors.lua
 
-        sed -i 's|"DP-5"\: \[1, 2, 3, 4, 5\]|"DP-1"\: \[1, 2, 3, 4, 5\]|g' ./config/waybar/config.jsonc
-        sed -i 's|"DP-6"\: \[6, 7, 8, 9, 10, 11\]|"HDMI-A-1"\: \[6, 7, 8, 9, 10, 11\]|g' ./config/waybar/config.jsonc
+        sed -i 's|"DP-5"\: \[1, 2, 3, 4, 5\]|"DP-1"\: \[1, 2, 3, 4, 5\]|g' ~/.config/waybar/config.jsonc
+        sed -i 's|"DP-6"\: \[6, 7, 8, 9, 10, 11\]|"HDMI-A-1"\: \[6, 7, 8, 9, 10, 11\]|g' ~/.config/waybar/config.jsonc
 
-        cp ./workspace/NBJT/workspace.lua ./config/hypr/workspace.lua
+        cp ./workspace/NBJT/workspace.lua ~/.config/hypr/workspace.lua
 
     elif [[ $host == "NBGT" ]]; then
         echo "config host NBGT"
-        cp ./workspace/NBGT/workspace.lua ./config/hypr/workspace.lua
+        cp ./workspace/NBGT/workspace.lua ~/.config/hypr/workspace.lua
 
     elif [[ $host == "NBGB" ]]; then
         echo "config host NBGB"
 
-        sed -i 's|scale = 2|scale = 1|g' ./config/hypr/monitors.lua
-        sed -i '/hl\.env("GDK_SCALE", "2")/d;/hl\.env("QT_FONT_DPI", "144")/d' ./config/hypr/env.lua
+        sed -i 's|scale = 2|scale = 1|g' ~/.config/hypr/monitors.lua
+        sed -i '/hl\.env("GDK_SCALE", "2")/d;/hl\.env("QT_FONT_DPI", "144")/d' ~/.config/hypr/env.lua
 
-        sed -i '/\"DP-5\"\: \[1, 2, 3, 4, 5\]/d' ./config/waybar/config.jsonc
-        sed -i '/\"DP-6\"\: \[6, 7, 8, 9, 10, 11\]/d' ./config/waybar/config.jsonc
-        if ! sed -n '/"modules-right": \[/,/]/p' ./config/waybar/config.jsonc | grep -q '^[[:space:]]*"backlight",'; then
-            sed -i '/^[[:space:]]*"pulseaudio",/a\    "backlight",' ./config/waybar/config.jsonc
+        sed -i '/\"DP-5\"\: \[1, 2, 3, 4, 5\]/d' ~/.config/waybar/config.jsonc
+        sed -i '/\"DP-6\"\: \[6, 7, 8, 9, 10, 11\]/d' ~/.config/waybar/config.jsonc
+        if ! sed -n '/"modules-right": \[/,/]/p' ~/.config/waybar/config.jsonc | grep -q '^[[:space:]]*"backlight",'; then
+            sed -i '/^[[:space:]]*"pulseaudio",/a\    "backlight",' ~/.config/waybar/config.jsonc
         fi
 
-        cp ./workspace/NBGB/workspace.lua ./config/hypr/workspace.lua
+        cp ./workspace/NBGB/workspace.lua ~/.config/hypr/workspace.lua
+
+        # rofi 主题按 4k 设计, 1080p 下调小窗口尺寸
+        sed -i 's|padding:[[:space:]]*30;|padding: 12;|' ~/.config/rofi/theme/style_7.rasi
+        sed -i 's|width:[[:space:]]*50%;|width: 40%;|' ~/.config/rofi/theme/style_7.rasi
+        sed -i 's|lines:[[:space:]]*10;|lines: 6;|' ~/.config/rofi/theme/style_7.rasi
+        sed -i 's|padding:[[:space:]]*6px 10px;|padding: 4px 8px;|' ~/.config/rofi/theme/style_7.rasi
     else
-        echo "未知主机: $host"
-        if [[ -n ${1:-} ]]; then
-            echo "可用主机: NBJT NBGT NBGB" >&2
-            exit 1
-        fi
         echo "跳过主机适配"
     fi
-
-    # 部署配置文件到 ~/.config
-    cp -r ./config/* ~/.config/
-    cp ./config/gtk-2.0/gtkrc-2.0 ~/.gtkrc-2.0
 
     # 链接主题目录
     if [[ ! -e ~/.local/share/themes ]]; then
@@ -70,10 +80,6 @@ deploy() {
         rm -rf ~/.config/gtk-4.0
     fi
     ln -s ~/.local/share/themes/Catppuccin-Green-Dark/gtk-4.0 ~/.config/gtk-4.0
-
-    # 还原工作区改动
-    git checkout .
-    git clean -df
 
     echo "部署完成"
 }
