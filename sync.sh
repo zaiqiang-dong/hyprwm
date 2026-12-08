@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 配置同步脚本: 在仓库与 ~/.config 之间双向同步
 #   deploy  部署仓库配置到 ~/.config (按主机适配)
-#   backup  备份 ~/.config 配置回仓库
+#   back  备份 ~/.config 配置回仓库
 
 set -u
 
@@ -14,7 +14,7 @@ usage() {
 
 命令:
   deploy [NBJT|NBGT|NBGB]  部署: 按主机(默认自动识别)适配配置后复制到 ~/.config
-  backup                   备份: 将 ~/.config 中的配置复制回仓库
+  back                   备份: 将 ~/.config 中的配置复制回仓库
   -h, --help               显示本帮助
 EOF
 }
@@ -88,7 +88,7 @@ deploy() {
     echo "部署完成"
 }
 
-backup() {
+back() {
     cp -r ~/.config/hypr ./config/
 
     if lsmod | grep -q "nvidia"; then
@@ -116,8 +116,8 @@ case ${1:-} in
         shift
         deploy "$@"
         ;;
-    backup)
-        backup
+    back)
+        back
         ;;
     -h|--help)
         usage
