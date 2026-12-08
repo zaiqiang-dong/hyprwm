@@ -80,7 +80,7 @@ deploy() {
                -e 's|shadow_size = 4|shadow_size = 2|' \
                -e 's|position = 0, 200|position = 0, 100|' \
                -e 's|font_size = 160|font_size = 80|' \
-               -e 's|position = 20, -240|position = 10, -120|' \
+               -e 's|position = 20, -280|position = 10, -140|' \
                ~/.config/hypr/hyprlock.conf
     else
         echo "跳过主机适配"
