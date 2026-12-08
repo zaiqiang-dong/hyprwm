@@ -31,6 +31,10 @@ hl.config({
 	},
 	input = {
 		follow_mouse = 2,
+		-- 关窗后焦点回退策略：cursor = 焦点落到光标所在位置的窗口。
+		-- 光标在被关窗口所在的屏时焦点留在原屏；注意光标停在另一块屏
+		-- 且用键盘（ctrl+shift+W）关窗时，焦点会跳到光标所在的屏
+		focus_on_close = "cursor",
 	},
 	cursor = {
 		hide_on_key_press = true,
@@ -38,6 +42,8 @@ hl.config({
 		-- WPS 字体下拉列表选完字体、释放 X11 指针抓取时，
 		-- 光标会被 warp 到列表窗口中心，no_warps 阻止这次传送
 		no_warps = true,
+		-- 注：no_warps 与 warp_on_monitor_change（光标随焦点跨屏）互斥，
+		-- 取 no_warps 保 WPS；关窗留屏由 focus_on_close = "cursor" 负责
 	},
 	binds = {
 		-- 切换焦点时保持 fullscreen/maximized 状态，
