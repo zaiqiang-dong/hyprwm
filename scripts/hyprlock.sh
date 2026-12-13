@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-tag=v0.9.7
+tag=v0.9.8
 git clone https://github.com/hyprwm/hyprlock.git
 cd hyprlock
 git checkout $tag
