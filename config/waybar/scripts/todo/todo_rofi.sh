@@ -23,6 +23,12 @@ input_text() {
     XDG_CONFIG_HOME="$todo_dir/gtkconfig" zenity --entry --title "Todo" --text "$prompt" --width 700 2>/dev/null
 }
 
+# 桌面通知(替代 rofi -e, 不阻塞菜单;未装 notify-send 时静默跳过)
+notify() {
+    command -v notify-send >/dev/null 2>&1 || return 0
+    notify-send "$@"
+}
+
 # Generates a visually aligned list of tasks for Rofi using column + awk
 generate_task_list_rofi() {
     local show_id="${1:-false}"
@@ -182,7 +188,7 @@ set_auto_delete() {
     local valid_time
     valid_time=$(date -d "$time_input" +%H:%M 2>/dev/null)
     if [[ -z "$valid_time" ]]; then
-        rofi -e "Invalid time format."
+        notify "Todo" "Invalid time format."
         return
     fi
 
@@ -245,6 +251,26 @@ settings_menu_rofi() {
     done
 }
 
+# 导出任务列表到剪贴板(wl-copy), 按编号升序
+export_tasks() {
+    local text
+    text=$(jq -r '
+        .tasks | sort_by(.priority) | .[] | "\(.priority). \(.description)"
+    ' "$json_file")
+
+    if [[ -z "$text" ]]; then
+        notify "Todo" "没有任务可导出"
+        return
+    fi
+
+    if command -v wl-copy >/dev/null 2>&1; then
+        printf '%s\n' "$text" | wl-copy
+        notify -t 2000 "Todo" "已复制 $(printf '%s\n' "$text" | wc -l) 条任务到剪贴板"
+    else
+        notify "Todo" "wl-copy 未安装"
+    fi
+}
+
 # Main app loop
 
 run_rofi_main() {
@@ -254,7 +280,7 @@ run_rofi_main() {
         local view_tasks
         view_tasks=$(generate_task_list_rofi "true") # show task numbers
         local full_message="${view_header}"$'\n\n'"${view_tasks}"
-        local options="<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Add Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Toggle Status</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Delete Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Settings</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">󰗼  Quit</span>"
+        local options="<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Add Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Toggle Status</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Delete Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Settings</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">󰆏  Export</span>"
 
         local selection
         selection=$(echo -e "$options" | rofi -dmenu -i -theme "$theme_main" -mesg "$full_message" -markup-rows)
@@ -266,7 +292,10 @@ run_rofi_main() {
         *"Toggle Status"*) toggle_status ;;
         *"Delete Task"*) delete_task ;;
         *"Settings"*) settings_menu_rofi ;;
-        *"Quit"*) break ;;
+        *"Export"*)
+            export_tasks
+            break # 导出后自动退出管理页面
+            ;;
         esac
     done
 }
