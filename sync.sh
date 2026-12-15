@@ -97,6 +97,11 @@ deploy() {
     fi
     ln -s ~/.local/share/themes/Catppuccin-Green-Dark/gtk-4.0 ~/.config/gtk-4.0
 
+    # 初始化 todo 数据的 git 多机同步(幂等: 未初始化则建仓库并接上远程, 已初始化则只跑一轮同步)
+    if [[ -f ~/.config/waybar/scripts/todo/todo-sync.sh ]]; then
+        bash ~/.config/waybar/scripts/todo/todo-sync.sh --init
+    fi
+
     echo "部署完成"
 }
 
@@ -112,6 +117,11 @@ back() {
     # workspace.conf 为主机运行状态, 不备份
     git checkout ./config/hypr/workspace.conf
     cp -r ~/.config/waybar ./config/
+
+    # todo 数据由 scripts/todo/todo-sync.sh 用独立 git 仓库同步,
+    # 机器本地的 .git/.sync/todo.json 不进配置仓库(deploy 也就不会覆盖目标机数据)
+    rm -rf ./config/waybar/scripts/todo/.git ./config/waybar/scripts/todo/.sync
+    rm -f ./config/waybar/scripts/todo/todo.json
     cp -r ~/.config/rofi ./config/
     cp -r ~/.config/satty ./config/
     cp -r ~/.config/swaync ./config/
