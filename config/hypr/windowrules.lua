@@ -124,15 +124,17 @@ hl.window_rule({
     maximize = true,
 })
 
--- PCATApp → maximize
--- suppress_event：PCAT 打开文件选择对话框时，Qt 通过 xwayland ConfigureRequest
--- 把主窗改为浮动（不是走 maximize 通道，故 maximize 单独抑制无效）；
--- 同时抑制 maximize 防止客户端解除最大化的状态请求
+-- PCATApp 主窗 → 强制平铺 + maximize
+-- 根因（事件轨迹实证）：主窗一直是 xwayland 自动浮动的窗口，打开文件对话框时
+-- Qt 解除其最大化(fs→0)，浮动窗随即缩回自然尺寸 634×634——即"变float"。
+-- 修法：按 title 只匹配主窗（对话框 class 也是 PCATApp，不能被命中），
+-- float=false 强制平铺——monocle 下平铺窗口恒铺满，Qt 解除最大化也无可见变化；
+-- maximize 兜底全屏状态。旧 suppress_event 方案实测拦不住该路径，已移除
 hl.window_rule({
     name = "windowrule-12",
-    match = { class = "^(PCATApp)$" },
+    match = { class = "^(PCATApp)$", title = "^(Product Configuration Assistant Tool)$" },
+    float = false,
     maximize = true,
-    suppress_event = "maximize x11configurerequest",
 })
 
 -- Video Player → float

@@ -10,7 +10,7 @@ hl.config({
 		},
 		resize_on_border = true,
 		-- monocle：焦点窗口独占整个工作区，其余窗口叠在后面，
-		-- 切换焦点即切换显示（替代 master 的分隔平铺）
+		-- 切换焦点即切换显示
 		layout = "monocle",
 	},
 	misc = {

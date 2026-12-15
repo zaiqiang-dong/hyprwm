@@ -46,38 +46,17 @@ hl.bind("CTRL + SHIFT + W", hl.dsp.window.close())
 -- （fs=1 最大化 + monocle 单窗铺满；fs=0 平铺 + master 分隔）
 -- 注意（0.57.2 实测）：hl.dispatch 在按键回调上下文中被静默吞掉，必须经 hl.timer 转派
 hl.bind("CTRL + SHIFT + F", function()
-	local log = function(msg)
-		local f = io.open("/tmp/bind-fired.log", "a")
-		if f then
-			f:write(os.date("%H:%M:%S ") .. msg .. "\n")
-			f:close()
-		end
+	local w = hl.get_active_window()
+	if w == nil then
+		return
 	end
-	local ok, err = pcall(function()
-		local w = hl.get_active_window()
-		if w == nil then
-			log("w=nil")
-			return
-		end
-		local ws = hl.get_active_workspace()
-		local wsid = tostring(ws.id)
-		local target = (w.fullscreen == 0) and 1 or 0
-		log("fired fs=" .. tostring(w.fullscreen) .. " target=" .. target .. " ws=" .. wsid)
-		hl.timer(function()
-			local ok2, err2 = pcall(function()
-				hl.dispatch(hl.dsp.window.fullscreen_state({ internal = target, client = target }))
-				hl.workspace_rule({ workspace = wsid, layout = (target == 1) and "monocle" or "master" })
-			end)
-			log("timer ok=" .. tostring(ok2) .. " err=" .. tostring(err2))
-			hl.timer(function()
-				local w2 = hl.get_active_window()
-				log("result fs=" .. tostring(w2 and w2.fullscreen))
-			end, { timeout = 400, type = "oneshot" })
-		end, { timeout = 50, type = "oneshot" })
-	end)
-	if not ok then
-		log("ERROR: " .. tostring(err))
-	end
+	local ws = hl.get_active_workspace()
+	local wsid = tostring(ws.id)
+	local target = (w.fullscreen == 0) and 1 or 0
+	hl.timer(function()
+		hl.dispatch(hl.dsp.window.fullscreen_state({ internal = target, client = target }))
+		hl.workspace_rule({ workspace = wsid, layout = (target == 1) and "monocle" or "master" })
+	end, { timeout = 50, type = "oneshot" })
 end)
 
 -- 触摸板开关
