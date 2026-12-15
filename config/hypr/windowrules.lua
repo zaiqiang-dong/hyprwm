@@ -125,10 +125,14 @@ hl.window_rule({
 })
 
 -- PCATApp → maximize
+-- suppress_event：PCAT 打开文件选择对话框时，Qt 通过 xwayland ConfigureRequest
+-- 把主窗改为浮动（不是走 maximize 通道，故 maximize 单独抑制无效）；
+-- 同时抑制 maximize 防止客户端解除最大化的状态请求
 hl.window_rule({
     name = "windowrule-12",
     match = { class = "^(PCATApp)$" },
     maximize = true,
+    suppress_event = "maximize x11configurerequest",
 })
 
 -- Video Player → float

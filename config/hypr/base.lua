@@ -41,7 +41,7 @@ hl.config({
 		-- 禁用所有合成器光标 warp：
 		-- WPS 字体下拉列表选完字体、释放 X11 指针抓取时，
 		-- 光标会被 warp 到列表窗口中心，no_warps 阻止这次传送
-		no_warps = true,
+		-- no_warps = true,
 		-- 注：no_warps 与 warp_on_monitor_change（光标随焦点跨屏）互斥，
 		-- 取 no_warps 保 WPS；关窗留屏由 focus_on_close = "cursor" 负责
 	},

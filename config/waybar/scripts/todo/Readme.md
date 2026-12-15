@@ -108,6 +108,40 @@ Toggle/delete actions ask for a task's number to select it.
 - **Set daily auto-delete time**: Configure automatic deletion at a specific time
 - **Configure middle-click action**: Set what happens on middle-click
 
+## Multi-Machine Sync 🔄
+
+`todo.json` can be shared between computers through a git repository. No
+systemd timer is needed: waybar already calls `todo.sh` every 5 s, and the
+built-in hook (`maybe_sync_git`) starts `todo-sync.sh` in the background at
+most once every 10 s. The sync keeps the local file and the remote in sync
+safely:
+
+- Local changes are always **committed first** (with the file's mtime as the
+  commit time), so a pull can never discard a just-added task.
+- Pushes are ordinary fast-forwards — remote commits are never overwritten.
+- If both machines changed tasks within one cycle, the lists are **merged as a
+  union**: tasks from both sides survive, identical descriptions take the
+  newer side's status, and both versions are backed up under `.sync/`.
+- Offline? Each cycle is simply skipped; changes are committed and pushed
+  once the network is back.
+
+Setup on the first machine (initializes the git repo and pushes once):
+
+```bash
+bash ~/.config/waybar/scripts/todo/todo-sync.sh --init
+```
+
+On another computer, copy the waybar config (or at least `scripts/todo/`),
+then run the same command — existing local tasks are merged with the remote
+list instead of being replaced. After that, syncing runs automatically while
+waybar is running; no other service or timer is required.
+
+If you prefer syncing even when waybar is not running, an optional systemd
+user timer is available: `todo-sync.sh --install-timer` (10 s cadence).
+
+Logs and conflict backups live in `scripts/todo/.sync/`; only `todo.json` is
+tracked by the repository (see `.gitignore`).
+
 ## Author ✍️
 
 Created by [Harsh-bin](https://github.com/Harsh-bin)

@@ -193,8 +193,27 @@ generate_waybar_output() {
     printf '{"text": "%s", "tooltip": "%s", "class": "%s"}\n' "$bar_text_json" "$tooltip_json" "$json_class"
 }
 
+# --- Git 多机同步(见 todo-sync.sh) ---
+# waybar 每 5s 调用一次本脚本,这里节流为最多每 10s 后台跑一次同步,
+# 无需 systemd timer;todo-sync.sh 自带 flock,重叠运行会自动退出。
+# 只有目录已经是 git 仓库时才启用,未 --init 的机器零开销。
+maybe_sync_git() {
+    [[ -d "$todo_dir/.git" && -f "$todo_dir/todo-sync.sh" ]] || return 0
+    local state_file="$todo_dir/.sync/lastrun"
+    local now last
+    now=$(date +%s)
+    last=$(cat "$state_file" 2>/dev/null) || last=0
+    [[ "$last" =~ ^[0-9]+$ ]] || last=0
+    (( now - last >= 10 )) || return 0
+    mkdir -p "$todo_dir/.sync" 2>/dev/null
+    echo "$now" >"$state_file" 2>/dev/null
+    # setsid 脱离进程组,git 卡住也不会拖累 waybar 模块刷新
+    setsid bash "$todo_dir/todo-sync.sh" >/dev/null 2>&1 </dev/null &
+}
+
 ensure_json_exists
 check_scheduled_actions
+maybe_sync_git
 
 # --- Argument Handling ---
 case "$1" in
