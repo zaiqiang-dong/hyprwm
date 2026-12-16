@@ -73,7 +73,7 @@ deploy() {
         sed -i 's|window { padding: 60; } mainbox { padding: 12; } inputbar { padding: 16px; } listview { spacing: 8px; padding: 10px 10px 0px 10px; } element { padding: 12px 20px; } element-text { margin: 0px 0px 0px 16px; }|window { padding: 12; } mainbox { padding: 6; } inputbar { padding: 8px; } listview { spacing: 4px; padding: 5px 5px 0px 5px; } element { padding: 4px 8px; } element-text { margin: 0px 0px 0px 8px; }|' ~/.config/hypr/keybinds.lua
 
         # hyprlock 按 4k 设计, 1080p 下字体大小/模块尺寸/位置减半适配
-        sed -i -e 's|size = 680, 80|size = 340, 40|' \
+        sed -i -e 's|size = 480, 60|size = 240, 30|' \
                -e 's|outline_thickness = 3|outline_thickness = 2|' \
                -e 's|position = 0, -680|position = 0, -340|' \
                -e 's|font_size = 480|font_size = 240|' \
