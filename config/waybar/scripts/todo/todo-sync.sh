@@ -48,7 +48,12 @@ rotate_log() {
 
 acquire_lock() {
     exec 9>"$STATE_DIR/lock"
-    flock -n 9 || exit 0 # 上一轮还在跑,本轮直接跳过
+    if [[ "${1:-}" == "--init" ]]; then
+        # --init 承担一次性迁移,被锁时等它完成(否则会静默跳过导致迁移不生效)
+        flock -w 30 9 || exit 0
+    else
+        flock -n 9 || exit 0 # 常规同步: 上一轮还在跑,本轮直接跳过
+    fi
 }
 
 data_mtime() { stat -c %Y "$DATA_FILE" 2>/dev/null || echo 0; }
@@ -193,18 +198,30 @@ do_init() {
 }' >"$DATA_FILE"
     fi
 
-    # 只跟踪 todo.json,脚本和备份目录不入库
-    if [[ ! -f "$TODO_DIR/.gitignore" ]]; then
-        cat >"$TODO_DIR/.gitignore" <<'EOF'
-# 只同步 todo 数据文件,其余(脚本/备份/锁)不入库
-*
-!.gitignore
-!todo.json
+    if [[ ! -d "$TODO_DIR/.git" ]]; then
+        git init -q -b "$BRANCH" "$TODO_DIR" 2>/dev/null || git init -q "$TODO_DIR"
+    fi
+
+    # 本仓库只跟踪 todo.json(脚本/备份/锁不入库)。
+    # 忽略规则写在 .git/info/exclude 而不是 .gitignore:
+    # .gitignore 会被外层配置仓库(hyprwm)一起读到,导致新增脚本/配置
+    # 文件在外层仓库里被忽略、back 之后 git status/diff 里看不到
+    local exclude_file="$TODO_DIR/.git/info/exclude"
+    mkdir -p "$TODO_DIR/.git/info"
+    if ! grep -q "todo-sync: only track" "$exclude_file" 2>/dev/null; then
+        cat >>"$exclude_file" <<'EOF'
+
+# todo-sync: only track the data file, scripts/backups stay out of this repo
+/*
+!/todo.json
 EOF
     fi
 
-    if [[ ! -d "$TODO_DIR/.git" ]]; then
-        git init -q -b "$BRANCH" "$TODO_DIR" 2>/dev/null || git init -q "$TODO_DIR"
+    # 迁移: 删除旧版本写下的 .gitignore(规则已移入 info/exclude),
+    # 否则它在外层配置仓库中继续隐藏新文件
+    if [[ -f "$TODO_DIR/.gitignore" ]] && grep -q '^!todo.json' "$TODO_DIR/.gitignore" 2>/dev/null; then
+        rm -f "$TODO_DIR/.gitignore"
+        log "已移除旧 .gitignore(忽略规则移至 .git/info/exclude)"
     fi
 
     # 本地缺 git 身份时补一个(仅写入本仓库,不动全局配置)
@@ -271,7 +288,7 @@ EOF
 
 mkdir -p "$STATE_DIR"
 rotate_log
-acquire_lock
+acquire_lock "${1:-}"
 
 case "${1:-}" in
 --init)
