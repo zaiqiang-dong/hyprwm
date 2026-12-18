@@ -65,6 +65,11 @@ hl.window_rule({
     center = false,
     no_focus = true,  -- WPS 字体下拉列表：阻止其获得焦点，
                       -- 否则鼠标一动焦点跳回主窗口，列表因失焦被 WPS 关闭
+    -- 选完字体释放 X11 抓取时，WPS 给本列表窗口发激活请求（_NET_ACTIVE_WINDOW），
+    -- CWindow::activate() 里 no_focus 只挡 fullWindowFocus、挡不住末尾的
+    -- warpCursor()（光标跳到列表中心）；focus_on_activate 让 activate() 提前
+    -- return（0.57.2 源码 Window.cpp:833），warp 随之消失
+    focus_on_activate = false,
 })
 
 -- 飞书会议 → float, workspace 12
