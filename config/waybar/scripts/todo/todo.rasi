@@ -1,7 +1,8 @@
+@import "common.rasi"
+
 /*****----- Configuration -----*****/
 
 * {
-    font:                       "JetBrainsMono Nerd Font,STCuKai-SC 12 Bold";
     background: rgba(28, 28, 28, 1);
     background-alt: rgba(28, 28, 28, 1);
     foreground: rgba(148, 148, 148, 1);
@@ -12,7 +13,6 @@
 }
 
 configuration {
-    font:                       "JetBrainsMono Nerd Font,STCuKai-SC 12 Bold";
     show-icons:                 false;
     hover-select: true;
     me-select-entry: "";
@@ -61,7 +61,6 @@ message {
     border:                      0px;
 }
 textbox {
-    font:                        "JetBrainsMono Nerd Font,STCuKai-SC 12 Bold";
     background-color:            transparent;
     text-color:                  @foreground;
     vertical-align:              0.5;
@@ -96,7 +95,7 @@ element {
 }
 
 element-text {
-    font:                        "JetBrainsMono Nerd Font,STCuKai-SC 12 Bold";
+    /* 底部按钮文字比消息区小两号并加粗 */
     background-color:            transparent;
     text-color:                  inherit;
     horizontal-align:            0.5;

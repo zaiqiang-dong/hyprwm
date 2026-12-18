@@ -9,7 +9,7 @@ rofi_choice() {
     local msg="$1"
     local opt1="$2"
     local opt2="$3"
-    local sp='<span font_family="JetBrainsMono Nerd Font,STCuKai-SC" weight="bold">'
+    local sp='<span font_family="JetBrainsMono Nerd Font,STZhongKai-SC">'
     local ep='</span>'
     echo -e "${sp}${opt1}${ep}\n${sp}${opt2}${ep}" | rofi -dmenu -markup-rows -theme "$theme_choice" -mesg "${sp}${msg}${ep}"
 }
@@ -35,7 +35,7 @@ generate_task_list_rofi() {
     local task_count
     task_count=$(jq '.tasks | length' "$json_file")
     if [[ "$task_count" -eq 0 ]]; then
-        echo '<span font_family="JetBrainsMono Nerd Font,STCuKai-SC" weight="bold">No tasks yet!</span>'
+        echo '<span font_family="JetBrainsMono Nerd Font,STZhongKai-SC">No tasks yet!</span>'
         return
     fi
 
@@ -77,20 +77,20 @@ generate_task_list_rofi() {
     }
     /^H/ {
         sub(/^H  /, "");
-        print "<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\"><b>" $0 "</b></span>"
+        print "<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">" $0 "</span>"
         next
     }
     /^P/ {
         sub(/^P  /, "");
-        print "<span foreground=\"" pc "\"><span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">" $0 "</span></span>"
+        print "<span foreground=\"" pc "\"><span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">" $0 "</span></span>"
     }
     /^C/ {
         sub(/^C  /, "");
-        print "<span foreground=\"" dc "\"><span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">" $0 "</span></span>"
+        print "<span foreground=\"" dc "\"><span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">" $0 "</span></span>"
     }
     END {
         # Added padding at the bottom to prevent text cutoff
-        print "<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\"> </span>"
+        print "<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\"> </span>"
     }
     '
 }
@@ -219,7 +219,7 @@ settings_menu_rofi() {
         local m_action
         m_action=$(get_config "middle_click_action")
 
-        local sp='<span font_family="JetBrainsMono Nerd Font,STCuKai-SC" weight="bold">'
+        local sp='<span font_family="JetBrainsMono Nerd Font,STZhongKai-SC">'
         local ep='</span>'
         local msg="${sp}Settings${ep}"
         msg+=$'\n\n'
@@ -276,11 +276,11 @@ export_tasks() {
 run_rofi_main() {
     ensure_json_exists
     while true; do
-        local view_header="<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">Waybar Todo Manager</span>"
+        local view_header="<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">Waybar Todo Manager</span>"
         local view_tasks
         view_tasks=$(generate_task_list_rofi "true") # show task numbers
         local full_message="${view_header}"$'\n\n'"${view_tasks}"
-        local options="<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Add Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Toggle Status</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Delete Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">  Settings</span>\n<span font_family=\"JetBrainsMono Nerd Font,STCuKai-SC\" weight=\"bold\">󰆏  Export</span>"
+        local options="<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">  Add Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">  Toggle Status</span>\n<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">  Delete Task</span>\n<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">  Settings</span>\n<span font_family=\"JetBrainsMono Nerd Font,STZhongKai-SC\">󰆏  Export</span>"
 
         local selection
         selection=$(echo -e "$options" | rofi -dmenu -i -theme "$theme_main" -mesg "$full_message" -markup-rows)

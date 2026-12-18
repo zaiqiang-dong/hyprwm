@@ -1,12 +1,12 @@
 /* zenity 对话框样式:与 rofi 界面统一
    背景 #1c1c1c, 1px #00af5f 边框, 文字 #949494, 输入框 #d7205f 边框,
-   英文 JetBrainsMono Bold + 中文 STCuKai-SC */
+   英文 JetBrainsMono + 中文 STZhongKai-SC(华文中楷), 14pt 不加粗 */
 window.messagedialog {
   background-color: #1c1c1c;
   color: #949494;
   border: 1px solid #00af5f;
-  font-family: "JetBrainsMono Nerd Font", "STCuKai-SC";
-  font-weight: bold;
+  font-family: "JetBrainsMono Nerd Font", "STZhongKai-SC";
+  font-size: 14pt;
 }
 
 window.messagedialog text,
@@ -34,6 +34,15 @@ window.messagedialog .response-area button {
   border: 1px solid #00af5f;
   min-height: 22px;
   padding: 5px 12px;
+}
+
+/* OK/Cancel 按钮文字节点不继承窗口字体(libadwaita 基础样式单独设定),需显式统一 */
+window.messagedialog .response-area button,
+window.messagedialog .response-area button label,
+window.messagedialog .response-area button text {
+  font-family: "JetBrainsMono Nerd Font", "STZhongKai-SC";
+  font-size: 14pt;
+  font-weight: normal;
 }
 
 window.messagedialog .response-area button:hover {

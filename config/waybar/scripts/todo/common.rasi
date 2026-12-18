@@ -1,0 +1,13 @@
+/*****----- 统一字体(所有 todo rofi 界面共用) -----*****/
+/* 修改字体只需改这一个文件, 四个主题(todo/placeholder/placeholder2/
+   horizontal_menu)都会生效, 各主题通过 @import 引入本文件。
+   - *           : 全局文字(任务列表/消息/标题/输入框), 14 常规
+   - element-text: 底部按钮文字, 12 加粗 */
+
+* {
+    font:                       "JetBrainsMono Nerd Font,STZhongKai-SC 14";
+}
+
+element-text {
+    font:                        "JetBrainsMono Nerd Font,STZhongKai-SC 12 Bold";
+}
