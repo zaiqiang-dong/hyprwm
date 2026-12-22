@@ -20,10 +20,14 @@ hl.window_rule({
 })
 
 -- 飞书 → workspace 9
+-- focus_on_activate=false: 点聊天里的链接后飞书会给自己发 X11 activate 抢回焦点
+-- (hyprland.log 实证: wrapper 聚焦 Chrome 后紧跟 "X11 Activate request for 飞书"),
+-- 导致跳不到浏览器 workspace; 关掉后飞书自身点击聚焦不受影响
 hl.window_rule({
     name = "windowrule-3",
     match = { class = "^(Bytedance-feishu)$" },
     workspace = "9 silent",
+    focus_on_activate = false,
 })
 
 -- xdg-desktop-portal-gtk → float

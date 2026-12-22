@@ -5,9 +5,9 @@
    - element-text: 底部按钮文字, 12 加粗 */
 
 * {
-    font:                       "JetBrainsMono Nerd Font,STZhongKai-SC 14";
+    font:                       "JetBrainsMonoNL Nerd Font,STZhongKai-SC 14";
 }
 
 element-text {
-    font:                        "JetBrainsMono Nerd Font,STZhongKai-SC 12 Bold";
+    font:                        "JetBrainsMonoNL Nerd Font,STZhongKai-SC 12 Bold";
 }
