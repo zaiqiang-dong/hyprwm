@@ -155,6 +155,7 @@ hl.window_rule({
     size = "(monitor_w*0.8) (monitor_h*0.8)",
 })
 
+
 -- 图片 → float
 hl.window_rule({
     name = "windowrule-14",

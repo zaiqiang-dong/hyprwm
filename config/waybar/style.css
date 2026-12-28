@@ -1,7 +1,7 @@
 @define-color text-color rgba(148, 148, 148, 1.0);
 
 * {
-  font-family: "JetBrainsMonoNL Nerd Font", "STZhongKai-SC";
+  font-family: "JetBrainsMonoNL Nerd Font", "STCuKai-SC";
   font-weight: 500 ;
   font-size: 19px;
 }
