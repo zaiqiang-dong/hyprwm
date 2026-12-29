@@ -28,6 +28,8 @@ hl.config({
 		blur = {
 			enabled = false,
 		},
+		-- 模态对话框打开时不压暗父窗口（飞书选文件时整窗变暗即此效果）
+		dim_modal = false,
 	},
 	input = {
 		follow_mouse = 2,
