@@ -16,11 +16,10 @@ rofi_choice() {
 
 # rofi 的输入框不支持输入法(IME),无法输入中文
 # 需要打字的地方统一改用 zenity --entry(GTK 原生支持 fcitx5)
-# XDG_CONFIG_HOME 指向插件自带的 gtkconfig,把对话框背景覆盖为 #1c1c1c
 # --width 与 rofi 主窗口(todo.rasi)的 700px 对齐
 input_text() {
     local prompt="$1"
-    XDG_CONFIG_HOME="$todo_dir/gtkconfig" zenity --entry --title "Todo" --text "$prompt" --width 700 2>/dev/null
+    zenity --entry --title "Todo" --text "$prompt" --width 700 2>/dev/null
 }
 
 # 桌面通知(替代 rofi -e, 不阻塞菜单;未装 notify-send 时静默跳过)
