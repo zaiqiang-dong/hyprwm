@@ -35,7 +35,7 @@ hl.window_rule({
     name = "windowrule-4",
     match = { class = "^([x|X]dg-desktop-portal-gtk)$" },
     float = true,
-    size = "1000 600",
+    size = "(monitor_w*0.6) (monitor_h*0.6)",
     center = true,
 })
 
@@ -44,7 +44,7 @@ hl.window_rule({
     name = "windowrule-5",
     match = { class = "^(xdg-desktop-portal-phosh)$" },
     float = true,
-    size = "800 600",
+    size = "(monitor_w*0.6) (monitor_h*0.6)",
     center = true,
 })
 
@@ -144,6 +144,18 @@ hl.window_rule({
     match = { class = "^(PCATApp)$", title = "^(Product Configuration Assistant Tool)$" },
     float = false,
     maximize = true,
+})
+
+-- PCATApp 对话框（文件选择等）→ 限尺寸浮动
+-- 对话框 class 同为 PCATApp 但 title 不同(Chromium 的 GTK FileChooser "Open File"等)，
+-- 不受上面主窗规则约束，落回 xwayland 默认 float；但其自然尺寸即全屏
+-- (实测 1920×994)，故显式给 size+center。按屏幕比例 60% 缩放
+hl.window_rule({
+    name = "windowrule-12b",
+    match = { class = "^(PCATApp)$", title = "^(?!Product Configuration Assistant Tool$).*" },
+    float = true,
+    size = "(monitor_w*0.6) (monitor_h*0.6)",
+    center = true,
 })
 
 -- Video Player → float
