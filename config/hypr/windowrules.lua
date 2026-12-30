@@ -133,29 +133,36 @@ hl.window_rule({
     maximize = true,
 })
 
--- PCATApp 主窗 → 强制平铺 + maximize
--- 根因（事件轨迹实证）：主窗一直是 xwayland 自动浮动的窗口，打开文件对话框时
--- Qt 解除其最大化(fs→0)，浮动窗随即缩回自然尺寸 634×634——即"变float"。
--- 修法：按 title 只匹配主窗（对话框 class 也是 PCATApp，不能被命中），
--- float=false 强制平铺——monocle 下平铺窗口恒铺满，Qt 解除最大化也无可见变化；
--- maximize 兜底全屏状态。旧 suppress_event 方案实测拦不住该路径，已移除
-hl.window_rule({
-    name = "windowrule-12",
-    match = { class = "^(PCATApp)$", title = "^(Product Configuration Assistant Tool)$" },
-    float = false,
-    maximize = true,
-})
-
--- PCATApp 对话框（文件选择等）→ 限尺寸浮动
--- 对话框 class 同为 PCATApp 但 title 不同(Chromium 的 GTK FileChooser "Open File"等)，
--- 不受上面主窗规则约束，落回 xwayland 默认 float；但其自然尺寸即全屏
--- (实测 1920×994)，故显式给 size+center。按屏幕比例 60% 缩放
+-- PCATApp 弹窗（文件选择 "Open Files"、"Choose meta build..." 等）→ 60% 浮动
+-- 先按 class 给全部 PCATApp 窗口 60% 浮动；主窗由后面的 windowrule-12 覆盖。
+-- 引擎实证(0.57.2 实测)：
+--  - match 不支持负向前瞻 (?!...)——旧版按 title 排除主窗的写法从未命中过
+--  - initial_title 字段无效；class+title 组合、^...$ 锚点、size 表达式均有效
+--  - 多条规则命中时后写的覆盖先写的(实测 float/size 均如此)，故弹窗规则在前、
+--    主窗覆盖规则在后
+-- 弹窗自然尺寸接近全屏，故显式 size+center。
+-- 注：经 xdg-desktop-portal-gtk 弹出的文件选择器 class 是 Xdg-desktop-portal-gtk，
+-- 由 windowrule-4 处理(同为 60% 浮动)
 hl.window_rule({
     name = "windowrule-12b",
-    match = { class = "^(PCATApp)$", title = "^(?!Product Configuration Assistant Tool$).*" },
+    match = { class = "^(PCATApp)$" },
     float = true,
     size = "(monitor_w*0.6) (monitor_h*0.6)",
     center = true,
+})
+
+-- PCATApp 主窗 → maximize（覆盖上面的 60% 浮动）
+-- 实证(hyprland.log)：主窗 map 时 title 是过渡值 "PCATApp"，map 之后才变成
+-- "Product Configuration Assistant Tool"；弹窗 map 时 title 已是各自标题。
+-- 规则只在 map 时刻匹配、title 后续变化不重新应用(实证)，故按 map 时刻
+-- title="PCATApp" 区分主窗。保留 float=false：Qt 打开弹窗时会解除主窗最大化
+-- (fs→0)，浮动窗会缩回 634×634(旧日志实证)；平铺在 monocle 下恒铺满，
+-- 不受解除影响
+hl.window_rule({
+    name = "windowrule-12",
+    match = { class = "^(PCATApp)$", title = "^(PCATApp)$" },
+    float = false,
+    maximize = true,
 })
 
 -- Video Player → float
